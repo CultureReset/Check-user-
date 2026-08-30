@@ -3,7 +3,7 @@
 // which is the error boundary — one tab crashing (a real bug, a failed
 // fetch) never takes down the others.
 
-const PANELS = { apps: renderAppsPanel, connectors: renderConnectorsPanel, content: renderContentPanel };
+const PANELS = { apps: renderAppsPanel, booking: renderBookingPanel, connectors: renderConnectorsPanel, content: renderContentPanel };
 let currentTab = 'apps';
 
 async function boot() {
