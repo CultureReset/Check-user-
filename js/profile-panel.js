@@ -29,14 +29,17 @@ async function renderProfilePanel(container) {
         </div>
       `).join('')}
       <button id="save-profile">Save</button>
-      <span id="profile-saved" class="muted" style="margin-left:10px;"></span>
     </div>
   `;
 
   container.querySelector('#save-profile').addEventListener('click', async () => {
     const data = {};
     container.querySelectorAll('input[data-field]').forEach(i => { data[i.getAttribute('data-field')] = i.value; });
-    await api('/api/profile', { method: 'PATCH', body: JSON.stringify(data) });
-    document.getElementById('profile-saved').textContent = 'Saved.';
+    try {
+      await api('/api/profile', { method: 'PATCH', body: JSON.stringify(data) });
+      showToast('Listing saved.', { tone: 'success' });
+    } catch (e) {
+      showErrorToast(e);
+    }
   });
 }

@@ -3,14 +3,13 @@
 // can never show different content by drifting apart.
 //
 // Sections with a fixed shape (hero, about) get a real edit form.
-// Sections holding a list under data.items get rendered by shape detection:
-// js/shapes.js's detectProgress (from Dashboards-users-) for fundraising-
-// style progress bars, and js/shape-engine.js's shapeOf (from cybercheck-web,
-// the more general engine) for everything else — cards, price lists, tables,
-// facts, prose, links, galleries. A handful of the shapes shapeOf can name
-// (hours, faq, reviews, people, timeline, grouped) don't have a bespoke
-// layout below yet and fall through to the generic table renderer — that's
-// an honest gap, not a silent one.
+// Sections holding a list under data.items get rendered by shape detection
+// (js/shapes.js: detectProgress for fundraising-style bars, shapeOf for
+// everything else — cards, price lists, tables, facts, prose, links,
+// galleries). A handful of the shapes shapeOf can name (hours, faq, reviews,
+// people, timeline, grouped) don't have a bespoke layout below yet and fall
+// through to the generic table renderer — that's an honest gap, not a
+// silent one.
 
 const SECTION_RENDERERS = {
   hero: (data) => `<h2>${escapeHtml(data.title || '')}</h2><p>${escapeHtml(data.subtitle || '')}</p>`,
