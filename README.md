@@ -9,6 +9,16 @@ No build step — plain HTML/JS, matching the convention most of this
 account's other frontends already use. Open `index.html` in a browser or
 serve it with any static file server.
 
+## Two pages, one repo, very different audiences
+
+`index.html` is the tenant's own dashboard — behind Supabase Auth login.
+`public.html?slug=<their-slug>` is the public page their customers see — no
+login, no session, no tenant token, just a `GET /api/public/:slug` fetch.
+Adapted from `circle-boats-main-`'s `links.html` layout (the avatar-card
+with stacked link buttons), but every string on it comes from the API —
+nothing is hardcoded to one business the way the original was. The
+dashboard's header links to this page once signed in ("View public page").
+
 ## Why Apps and Connectors have separate files
 
 `js/apps-panel.js` and `js/connectors-panel.js` look similar and are not
@@ -40,3 +50,10 @@ Not yet built: a signup flow that also creates the tenant row automatically
 (currently a manual step — see Setup #4), and the actual Composio OAuth
 redirect for Connectors' "Connect" button (currently just marks the
 connector `pending` via the API, per that repo's README).
+
+## Fill in your listing
+
+`public.html` shows whatever's in `tenant_profiles` and the `links`
+content section — both empty until you fill them in from the Profile tab
+(listing fields) and the Content tab (add a `links` section with a
+`data.items` array of `{ label, url, enabled }`).
