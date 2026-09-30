@@ -1,59 +1,48 @@
 # check-user-
 
-The tenant/user dashboard. Standalone — no shared code with `master-check`
-(the admin dashboard) or any other CultureReset repo. Talks only to
-`api-layer-unified`, over its public HTTP API, exactly like any other client
-of that API would.
+The tenant (business owner) dashboard and public link page: a no-build static front end that depends on a separate backend, `api-layer-unified`.
 
-No build step — plain HTML/JS, matching the convention most of this
-account's other frontends already use. Open `index.html` in a browser or
-serve it with any static file server.
+## What it is
 
-## Two pages, one repo, very different audiences
+A small plain HTML/JS site. A business owner signs in, edits their profile and content, installs "apps" (including a booking app) and "connectors", and gets a public link-in-bio style page. It holds no data and has no server of its own; everything comes from the `api-layer-unified` HTTP API, which is not in this repo.
 
-`index.html` is the tenant's own dashboard — behind Supabase Auth login.
-`public.html?slug=<their-slug>` is the public page their customers see — no
-login, no session, no tenant token, just a `GET /api/public/:slug` fetch.
-Adapted from `circle-boats-main-`'s `links.html` layout (the avatar-card
-with stacked link buttons), but every string on it comes from the API —
-nothing is hardcoded to one business the way the original was. The
-dashboard's header links to this page once signed in ("View public page").
+## How it works
 
-## Why Apps and Connectors have separate files
+- `index.html` is the dashboard. It loads scripts in order with no bundler: the Supabase JS client from the jsdelivr CDN, then `js/config.js`, `auth.js`, `extracted/api-client.js`, `extracted/toast.js`, `api.js`, `shapes.js`, `shape-engine.js`, the panels, and `dashboard.js`.
+- `js/auth.js`: Supabase Auth email and password sign-in/sign-up. It refuses to start until `js/config.js` is filled in.
+- `js/api.js`: sends the Supabase session token as a Bearer header. Endpoints used: `/api/whoami`, `/api/profile`, `/api/content`, `/api/content/sections/:id`, `/api/apps/catalog`, `/api/apps/installed`, `/api/apps/:id/...` (install), `/api/apps/booking/{resources,time-slots,bookings}`, `/api/connectors/{catalog,installed}` and `/api/connectors/:id/...`.
+- Panels: `profile-panel.js`, `content-editor.js`, `apps-panel.js`, `booking-app.js`, `connectors-panel.js`. Apps and connectors are kept in separate files on purpose.
+- `public.html` with `js/public-link.js`: fetches `GET /api/public/:slug` and renders an avatar card with link buttons. Open it as `public.html?slug=<slug>`.
+- `js/extracted/`: two helpers (`api-client.js`, `toast.js`) copied from other repos in the account.
 
-`js/apps-panel.js` and `js/connectors-panel.js` look similar and are not
-merged into one generic "installable thing" component. That's deliberate —
-see `api-layer-unified`'s README. If one needs different UI later (say,
-Connectors gains an OAuth redirect step Apps never needs), it changes in
-its own file with no risk to the other.
+## Run it
 
-## Setup
+No install or build step.
 
-1. Fill in `js/config.js`:
-   - `SUPABASE_URL` / `SUPABASE_ANON_KEY` — the SAME Supabase project
-     `api-layer-unified` is configured against.
-   - `API_BASE` — wherever you're running `api-layer-unified`.
-2. Serve the folder (`npx serve .` or any static host).
-3. Sign up (email + password) — this creates a real Supabase Auth user.
-4. That user needs a row in the API's `tenants` + `tenant_members` tables
-   before anything past login will work (`GET /api/apps/installed` etc. all
-   403 until then) — add it once via the Supabase SQL editor or a future
-   admin-side "create tenant" flow in `master-check`.
+1. Fill in `js/config.js`: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same Supabase project the API uses) and `API_BASE` (defaults to `http://localhost:4000`).
+2. Serve the folder with any static server, for example `npx serve .`.
+3. Sign up in the page. The user also needs a tenant and tenant-member row in the API's database before calls past login succeed; there is no automatic tenant creation yet.
 
-## What's real vs. not yet built
+Configuration lives in `window.PLATFORM_CONFIG` (keys above), not environment variables. I did not run the site while writing this; it cannot work without the backend.
 
-Real: Supabase Auth login/signup, every panel's data coming from
-`api-layer-unified` with no mock data anywhere in this repo, per-panel error
-isolation (a broken panel shows an error card, not a blank page).
+## Status
 
-Not yet built: a signup flow that also creates the tenant row automatically
-(currently a manual step — see Setup #4), and the actual Composio OAuth
-redirect for Connectors' "Connect" button (currently just marks the
-connector `pending` via the API, per that repo's README).
+Stalled: a thin dashboard shell for a backend that is not in this repo, shipped with blank config, and nothing indicates it is deployed.
 
-## Fill in your listing
+## Where it fits
 
-`public.html` shows whatever's in `tenant_profiles` and the `links`
-content section — both empty until you fill them in from the Profile tab
-(listing fields) and the Content tab (add a `links` section with a
-`data.items` array of `{ label, url, enabled }`).
+```mermaid
+flowchart LR
+  Owner([Business owner]) --> Dash[index.html dashboard]
+  Visitor([Customer]) --> Pub[public.html?slug=...]
+  Dash -->|Supabase Auth login| SB[(Supabase Auth)]
+  Dash -->|Bearer token, /api/*| API[api-layer-unified]
+  Pub -->|GET /api/public/:slug| API
+  API --> SB
+```
+
+## Related repos
+
+- Talks only to `api-layer-unified`, whose repo is `api-layer-`; it is a different API from `gcr-api`.
+- Standalone from `master-check` (the admin dashboard); its README says some helpers were adapted from `Dashboards-users-`, `Admin-dashboard-main`, `gcr-unified` and `circle-boats-main-`.
+- Conceptually similar to `Landing-pages-` (link-in-bio plus dashboard) but shares no code.
