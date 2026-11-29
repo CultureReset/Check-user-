@@ -1,5 +1,7 @@
 # check-user-
 
+> **Where this fits:** It is a standalone experiment from Aug 2026 (no shared code or database with `gcr-api-clean` or the NEXT GENT box), not wired into Jarvis, Paperclip, the phone or receipts; its value to NEXT GENT today is the patterns it collected.
+
 The tenant/user dashboard. Standalone — no shared code with `master-check`
 (the admin dashboard) or any other CultureReset repo. Talks only to
 `api-layer-unified`, over its public HTTP API, exactly like any other client
@@ -57,3 +59,7 @@ connector `pending` via the API, per that repo's README).
 content section — both empty until you fill them in from the Profile tab
 (listing fields) and the Content tab (add a `links` section with a
 `data.items` array of `{ label, url, enabled }`).
+
+## Extracted patterns (`js/extracted/`)
+
+`js/extracted/` holds front-end patterns copied from `Dashboards-users-`, `Admin-dashboard-main`, `gcr-unified` and others. Wired in: `api-client.js` (typed errors, timeout, retry; used by `js/api.js`), `toast.js` and `confirm-modal.js`. Present but not wired: theme switch, CSV reader, OTP input, debounced search, infinite scroll, TTL cache. See [`js/extracted/README.md`](js/extracted/README.md).
