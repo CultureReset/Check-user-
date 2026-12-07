@@ -1,59 +1,58 @@
-# check-user-
+# Check-user-
 
-The tenant/user dashboard. Standalone — no shared code with `master-check`
-(the admin dashboard) or any other CultureReset repo. Talks only to
-`api-layer-unified`, over its public HTTP API, exactly like any other client
-of that API would.
+**What it is.** A small tenant (business owner) dashboard written as plain HTML and JavaScript with no build step: two pages (`index.html`, `public.html`) and 14 scripts (about 940 lines in total). It talks only to `api-layer-unified` over HTTP and signs users in with Supabase Auth.
 
-No build step — plain HTML/JS, matching the convention most of this
-account's other frontends already use. Open `index.html` in a browser or
-serve it with any static file server.
+**What it does.** After sign-in, a tenant gets tabs for Apps, Booking, Connectors, Content and Profile. The Content tab edits content sections and shows a live preview, choosing a layout from the shape of the data (progress bar, price list, cards, gallery, facts, links, prose). `public.html?slug=<slug>` is a public link-tree style page with no login, filled from `GET /api/public/:slug`.
 
-## Two pages, one repo, very different audiences
+**Status: early prototype.** Built in one day (2026-08-30) by Claude in seven commits. The repo README says no mock data is used and that two things are not built: automatic tenant creation at signup and the real Composio OAuth redirect for Connectors. I did not run it, and `js/config.js` has empty values by design, so it refuses to start until filled in.
 
-`index.html` is the tenant's own dashboard — behind Supabase Auth login.
-`public.html?slug=<their-slug>` is the public page their customers see — no
-login, no session, no tenant token, just a `GET /api/public/:slug` fetch.
-Adapted from `circle-boats-main-`'s `links.html` layout (the avatar-card
-with stacked link buttons), but every string on it comes from the API —
-nothing is hardcoded to one business the way the original was. The
-dashboard's header links to this page once signed in ("View public page").
+## Where it fits
 
-## Why Apps and Connectors have separate files
+It is the tenant-facing dashboard of the CyberCheck / platform line, the counterpart of `master-check` (the admin dashboard, which it deliberately shares no code with). Its backend is `api-layer-unified`. It borrows ideas from `Dashboards-users-`, `cybercheck-web` and `circle-boats-main-`. It does not touch the Ghost box, Paperclip, approvals or SMS.
 
-`js/apps-panel.js` and `js/connectors-panel.js` look similar and are not
-merged into one generic "installable thing" component. That's deliberate —
-see `api-layer-unified`'s README. If one needs different UI later (say,
-Connectors gains an OAuth redirect step Apps never needs), it changes in
-its own file with no risk to the other.
+## How it works
 
-## Setup
+1. `index.html` loads the Supabase JS client (jsDelivr, 2.45.4) and the scripts in order: `config.js`, `auth.js`, `extracted/api-client.js`, `extracted/toast.js`, `api.js`, `shapes.js`, `shape-engine.js`, the panel files, then `dashboard.js`.
+2. `js/dashboard.js` boots. With no session it draws a sign-in and "Create account" form. With a session it draws the header and tabs, and each panel renders through `renderPanel()`, which is an error boundary: one broken tab shows an error card and the others keep working.
+3. `js/auth.js` does Supabase Auth email and password sign-in, sign-up and sign-out, and refuses to initialise if `js/config.js` is empty.
+4. `js/api.js` sends every call with `Authorization: Bearer <Supabase access token>` to `API_BASE`, through `js/extracted/api-client.js` (timeout, typed `ApiError`). `js/extracted/toast.js` shows toasts.
+5. Endpoints called on `api-layer-unified`: `/api/whoami`, `/api/apps/catalog`, `/api/apps/installed`, `/api/apps/{id}/...` (install and uninstall), `/api/apps/booking/resources`, `.../time-slots`, `.../bookings`, `/api/connectors/catalog`, `/api/connectors/installed`, `/api/connectors/{id}/...`, `/api/content` and `/api/content/sections/{id}`, `/api/profile`, and the public `/api/public/{slug}`.
+6. The tenant needs a row in the API's `tenants` and `tenant_members` tables, or calls past login return 403. That is a manual step today.
+7. Layouts: `js/shapes.js` (ported from `Dashboards-users-`) detects progress rows (raised and target numbers) and price lists. `js/shape-engine.js` (ported from `cybercheck-web`) is the broader detector with renderers for cards, price list, gallery, facts, links and prose, chosen by column names and value shapes, not table names.
 
-1. Fill in `js/config.js`:
-   - `SUPABASE_URL` / `SUPABASE_ANON_KEY` — the SAME Supabase project
-     `api-layer-unified` is configured against.
-   - `API_BASE` — wherever you're running `api-layer-unified`.
-2. Serve the folder (`npx serve .` or any static host).
-3. Sign up (email + password) — this creates a real Supabase Auth user.
-4. That user needs a row in the API's `tenants` + `tenant_members` tables
-   before anything past login will work (`GET /api/apps/installed` etc. all
-   403 until then) — add it once via the Supabase SQL editor or a future
-   admin-side "create tenant" flow in `master-check`.
+## What's inside
 
-## What's real vs. not yet built
+| Path | What it holds |
+| --- | --- |
+| `README.md` | This file. |
+| `index.html` | The dashboard shell with inline CSS. |
+| `public.html`, `js/public-link.js` | The public link-tree page, read-only, driven by the `slug` query parameter. |
+| `js/config.js` | `window.PLATFORM_CONFIG` with `SUPABASE_URL`, `SUPABASE_ANON_KEY` (both empty) and `API_BASE` (default http://localhost:4000). |
+| `js/auth.js`, `js/api.js`, `js/dashboard.js` | Auth, API client wrapper and the tab shell. |
+| `js/apps-panel.js`, `js/connectors-panel.js` | Install and uninstall lists for apps and connectors. Kept as separate files on purpose, so they can diverge. |
+| `js/booking-app.js` | Booking panel (resources and time slots), adapted from `circle-boats-main-`. |
+| `js/content-editor.js` | Content section editor with live preview using the shape renderers. |
+| `js/profile-panel.js` | Listing profile editor (saved with a toast). |
+| `js/shapes.js`, `js/shape-engine.js` | Data-shape detection and renderers. |
+| `js/extracted/` | `api-client.js` and `toast.js`, plus a README. |
 
-Real: Supabase Auth login/signup, every panel's data coming from
-`api-layer-unified` with no mock data anywhere in this repo, per-panel error
-isolation (a broken panel shows an error card, not a blank page).
+## Run / deploy
 
-Not yet built: a signup flow that also creates the tenant row automatically
-(currently a manual step — see Setup #4), and the actual Composio OAuth
-redirect for Connectors' "Connect" button (currently just marks the
-connector `pending` via the API, per that repo's README).
+```bash
+# fill in js/config.js first (SUPABASE_URL, SUPABASE_ANON_KEY, API_BASE)
+npx serve .          # or any static file server; no install, build or tests
+```
 
-## Fill in your listing
+The Supabase project must be the same one `api-layer-unified` uses. Config names: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `API_BASE`. No env vars, Dockerfile or CI. Deploy as static files.
 
-`public.html` shows whatever's in `tenant_profiles` and the `links`
-content section — both empty until you fill them in from the Profile tab
-(listing fields) and the Content tab (add a `links` section with a
-`data.items` array of `{ label, url, enabled }`).
+## Last month
+
+Nothing. There are no commits since 2026-11-07. All seven commits are on 2026-08-30 by Claude: initial dashboard with Supabase Auth, apps and connectors panels and a content editor; a Booking panel; shape detection ported from `Dashboards-users-`; a richer shape engine ported from `cybercheck-web` with real renderers; the public link-tree page and profile editor; then the extracted API client and toast. Other branches: `claude/repo-code-analysis-y4n1k7`, `docs/product-readme`. I did not read them.
+
+## Gaps and risks
+
+- `js/extracted/README.md` lists ten extracted patterns (including `confirm-modal.js`, `use-theme.js`, `csv-browser.js`, `otp-input.js`, `debounced-search.js`, `infinite-scroll.js`, `ttl-cache.js`, `ios-viewport-fix.js`), but only `api-client.js` and `toast.js` are in the repo.
+- Signup does not create the tenant rows, so a new user sees 403 errors until someone adds them by hand.
+- Connectors "Connect" only marks the connector pending; there is no OAuth redirect.
+- Booking panel and public page depend on routes that may not exist in the current `api-layer-unified`. I did not check.
+- Not run, no tests. No secrets committed: the config values are empty.
